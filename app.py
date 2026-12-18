@@ -206,7 +206,7 @@ if st.button("Generate AI insights", type="primary", disabled=not bool(api_key))
             "expense_summary": expense_summary.to_dict(orient="records") if not expenses.empty else [],
         }
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-20b",
             messages=[
                 {"role": "system", "content": "You are a careful small-business financial assistant. Explain only the supplied figures. Do not invent numbers. Describe findings as possible issues to investigate, not proof of fraud. Give practical, concise recommendations. Mention missing information when relevant."},
                 {"role": "user", "content": "Review these calculated business results and provide a short summary, possible concerns, and practical recommendations:\n" + str(facts)}
