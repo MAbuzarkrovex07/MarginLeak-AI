@@ -5,6 +5,8 @@ import re
 import pandas as pd
 import streamlit as st
 import plotly.express as px
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 st.set_page_config(page_title="MarginLeak AI", page_icon="◈", layout="wide")
 
@@ -174,6 +176,106 @@ def read_document(upload):
                 except Exception: tables.append(pd.DataFrame(rows))
     return tables, "\n".join(notes)
 
+def extract_rag_pages(upload):
+    """Extract searchable text while retaining a useful source label."""
+    name = upload.name
+    lower = name.lower()
+    pages = []
+    if lower.endswith(".pdf"):
+        import pdfplumber
+        with pdfplumber.open(upload) as pdf:
+            for page_no, page in enumerate(pdf.pages, 1):
+                text = (page.extract_text() or "").strip()
+                if text:
+                    pages.append((f"{name} — page {page_no}", text))
+    elif lower.endswith(".docx"):
+        from docx import Document
+        doc = Document(upload)
+        pieces = [p.text.strip() for p in doc.paragraphs if p.text.strip()]
+        for table in doc.tables:
+            for row in table.rows:
+                pieces.append(" | ".join(cell.text.strip() for cell in row.cells))
+        if pieces:
+            pages.append((f"{name} — document", "\n".join(pieces)))
+    elif lower.endswith(".txt"):
+        pages.append((f"{name} — text file", upload.getvalue().decode("utf-8", errors="replace")))
+    elif lower.endswith(".csv"):
+        frame = pd.read_csv(upload)
+        pages.append((f"{name} — CSV", frame.to_string(index=False)))
+    elif lower.endswith(".xlsx"):
+        book = pd.ExcelFile(upload)
+        for sheet in book.sheet_names:
+            frame = pd.read_excel(book, sheet_name=sheet)
+            if not frame.empty:
+                pages.append((f"{name} — sheet: {sheet}", frame.to_string(index=False)))
+    return pages
+
+def chunk_document_pages(pages, chunk_size=1200, overlap=180):
+    chunks = []
+    for source, content in pages:
+        content = re.sub(r"\s+", " ", str(content)).strip()
+        start = 0
+        while start < len(content):
+            end = min(len(content), start + chunk_size)
+            part = content[start:end].strip()
+            if part:
+                chunks.append({"source": source, "text": part})
+            if end >= len(content):
+                break
+            start = max(start + 1, end - overlap)
+    return chunks
+
+def build_rag_index(chunks):
+    texts = [item["text"] for item in chunks]
+    vectorizer = TfidfVectorizer(analyzer="char", ngram_range=(3, 5), max_features=60000, sublinear_tf=True)
+    matrix = vectorizer.fit_transform(texts)
+    return vectorizer, matrix
+
+def report_excel_bytes(sales, expenses, summary):
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        pd.DataFrame([summary]).to_excel(writer, index=False, sheet_name="Summary")
+        if not sales.empty:
+            sales.to_excel(writer, index=False, sheet_name="Product Transactions")
+        if not expenses.empty:
+            expenses.to_excel(writer, index=False, sheet_name="Expenses")
+    output.seek(0)
+    return output.getvalue()
+
+def report_pdf_bytes(summary, products, expenses):
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    output = io.BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm, topMargin=16*mm, bottomMargin=16*mm)
+    styles = getSampleStyleSheet()
+    story = [Paragraph("MarginLeak AI — Financial Review", styles["Title"]), Spacer(1, 8)]
+    rows = [["Metric", "Amount"]] + [[str(k), f"{v:,.2f}" if isinstance(v, (int, float)) else str(v)] for k, v in summary.items()]
+    table = Table(rows, hAlign="LEFT", repeatRows=1)
+    table.setStyle(TableStyle([("BACKGROUND", (0,0),(-1,0),colors.HexColor("#087f78")), ("TEXTCOLOR",(0,0),(-1,0),colors.white), ("GRID",(0,0),(-1,-1),0.4,colors.HexColor("#cbd8d2")), ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#f1f7f4")]), ("PADDING",(0,0),(-1,-1),6)]))
+    story.extend([table, Spacer(1, 14)])
+    if not products.empty:
+        story.append(Paragraph("Product performance", styles["Heading2"]))
+        data = [["Product", "Sales", "Gross profit", "Margin %"]]
+        for _, r in products.iterrows():
+            data.append([str(r.get("product", ""))[:40], f"{r.get('sales',0):,.2f}", f"{r.get('gross_profit',0):,.2f}", f"{r.get('gross_margin_pct',0):.1f}%"])
+        t = Table(data, hAlign="LEFT", repeatRows=1)
+        t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#d9eee7")),("GRID",(0,0),(-1,-1),0.35,colors.grey),("PADDING",(0,0),(-1,-1),5)]))
+        story.extend([t, Spacer(1, 12)])
+    if not expenses.empty:
+        story.append(Paragraph("Expense records", styles["Heading2"]))
+        data = [["Date", "Category", "Description", "Amount"]]
+        for _, r in expenses.head(100).iterrows():
+            data.append([str(r.get("date", ""))[:18], str(r.get("category", ""))[:22], str(r.get("description", ""))[:35], f"{r.get('amount',0):,.2f}"])
+        t = Table(data, colWidths=[27*mm, 35*mm, 75*mm, 30*mm], repeatRows=1)
+        t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#d9eee7")),("GRID",(0,0),(-1,-1),0.35,colors.grey),("PADDING",(0,0),(-1,-1),4)]))
+        story.extend([t, Spacer(1, 8), Paragraph("Note: This report is based only on the records supplied. Review source documents before making financial decisions.", styles["Italic"])])
+    doc.build(story)
+    output.seek(0)
+    return output.getvalue()
+
 def make_sales(df):
     df=norm(df)
     needed=["product","quantity","unit_selling_price","unit_cost"]
@@ -200,8 +302,8 @@ with st.sidebar:
     st.title("◈ MarginLeak AI")
     st.caption("Find the Leak. Protect Your Profit.")
     st.selectbox("Language / زبان",["English","اردو"],key="language")
-    labels=["Overview","Products","Expenses","AI Insights","Simple Data Entry"]
-    ur_labels=["خلاصہ","مصنوعات","اخراجات","AI تجزیہ","سادہ ڈیٹا انٹری"]
+    labels=["Overview","Products","Expenses","AI Insights","Business Documents Chat","Simple Data Entry"]
+    ur_labels=["خلاصہ","مصنوعات","اخراجات","AI تجزیہ","کاروباری دستاویزات چیٹ","سادہ ڈیٹا انٹری"]
     shown=labels if st.session_state.language=="English" else ur_labels
     selected=st.radio(tr("Workspace","ورک اسپیس"),shown)
     page=labels[shown.index(selected)]
@@ -211,6 +313,69 @@ with st.sidebar:
 st.markdown(f"""<div class="hero"><div class="kicker">{tr("FINANCIAL CLARITY FOR GROWING BUSINESSES","ترقی کرتے کاروبار کے لیے مالی وضاحت")}</div>
 <h1 style="margin:8px 0;color:#174e50!important">{tr("Find what is quietly reducing your profit.","معلوم کریں آپ کے منافع میں کمی کہاں ہو رہی ہے۔")}</h1>
 <p style="margin:0;color:#45615c">{tr("Bring your business records together and turn them into useful decisions.","کاروباری ریکارڈ کو مفید فیصلوں میں تبدیل کریں۔")}</p></div>""",unsafe_allow_html=True)
+
+# RAG workspace is independent from the financial workbook upload flow.
+if page == "Business Documents Chat":
+    st.subheader(tr("Business Documents Chat", "کاروباری دستاویزات سے گفتگو"))
+    st.caption(tr("Upload invoices, receipts, reports or spreadsheets, then ask questions about their contents.", "انوائس، رسیدیں، رپورٹس یا اسپریڈشیٹ اپ لوڈ کریں اور ان کے بارے میں سوال پوچھیں۔"))
+    rag_files = st.file_uploader(tr("Upload business documents", "کاروباری دستاویزات اپ لوڈ کریں"), type=["pdf", "docx", "txt", "csv", "xlsx"], accept_multiple_files=True, key="rag_files")
+    if st.button(tr("Process documents", "دستاویزات کا تجزیہ کریں"), type="primary", disabled=not rag_files):
+        try:
+            all_pages = []
+            for file in rag_files:
+                all_pages.extend(extract_rag_pages(file))
+            chunks = chunk_document_pages(all_pages)
+            if not chunks:
+                st.warning(tr("No readable text was found. Scanned PDFs may need OCR or manual text extraction.", "قابلِ مطالعہ متن نہیں ملا۔ اسکین شدہ PDF کے لیے OCR یا دستی متن درکار ہو سکتا ہے۔"))
+            else:
+                vectorizer, matrix = build_rag_index(chunks)
+                st.session_state.rag_index = {"chunks": chunks, "vectorizer": vectorizer, "matrix": matrix, "files": [f.name for f in rag_files]}
+                st.session_state.rag_history = []
+                st.success(tr(f"Processed {len(rag_files)} document(s) into {len(chunks)} searchable sections.", f"{len(rag_files)} دستاویزات کے {len(chunks)} قابلِ تلاش حصے تیار ہو گئے۔"))
+        except Exception as e:
+            st.error(tr("Could not process documents: ", "دستاویزات پراسیس نہیں ہو سکیں: ") + str(e))
+    rag = st.session_state.get("rag_index")
+    if rag:
+        st.caption(tr("Indexed files: ", "شامل کردہ فائلیں: ") + ", ".join(rag["files"]))
+        question = st.text_input(tr("Ask a question about your documents", "اپنی دستاویزات کے بارے میں سوال پوچھیں"), key="rag_question")
+        if st.button(tr("Ask documents", "سوال پوچھیں"), disabled=not question.strip()):
+            try:
+                query_vector = rag["vectorizer"].transform([question.strip()])
+                scores = cosine_similarity(query_vector, rag["matrix"]).ravel()
+                best = scores.argsort()[::-1][:4]
+                matches = [rag["chunks"][i] for i in best if scores[i] >= 0.04]
+                if not matches:
+                    st.warning(tr("I could not find a matching passage. Try using the wording found in your document.", "متعلقہ عبارت نہیں ملی۔ دستاویز میں استعمال ہونے والے الفاظ سے سوال کریں۔"))
+                else:
+                    context = "\n\n".join([f"SOURCE: {m['source']}\nCONTENT: {m['text']}" for m in matches])
+                    try:
+                        api_key = st.secrets.get("GROQ_API_KEY")
+                    except Exception:
+                        api_key = os.getenv("GROQ_API_KEY")
+                    if not api_key:
+                        st.warning(tr("Add GROQ_API_KEY in Streamlit Secrets to generate an AI answer. Retrieved passages are shown below.", "AI جواب کے لیے Streamlit Secrets میں GROQ_API_KEY شامل کریں۔ حاصل کردہ عبارتیں نیچے ہیں۔"))
+                        answer = ""
+                    else:
+                        from groq import Groq
+                        lang = "simple English" if st.session_state.language == "English" else "simple Urdu"
+                        response = Groq(api_key=api_key).chat.completions.create(
+                            model="openai/gpt-oss-20b",
+                            messages=[
+                                {"role": "system", "content": f"Answer in {lang}. Use only the supplied document excerpts. If the answer is not present, say so. Cite supporting sources using their exact SOURCE labels. Do not invent figures or assume missing information."},
+                                {"role": "user", "content": f"QUESTION: {question}\n\nDOCUMENT EXCERPTS:\n{context}"}
+                            ], temperature=0.1
+                        )
+                        answer = response.choices[0].message.content
+                        st.markdown(answer)
+                    with st.expander(tr("Retrieved document passages", "دستاویز سے حاصل شدہ عبارتیں")):
+                        for match in matches:
+                            st.markdown(f"**{match['source']}**")
+                            st.write(match["text"])
+            except Exception as e:
+                st.error(tr("Document question failed: ", "دستاویز سے جواب حاصل نہیں ہو سکا: ") + str(e))
+    else:
+        st.info(tr("Upload and process documents to begin. Your documents are used for this app session; avoid uploading highly sensitive information.", "شروع کرنے کے لیے دستاویزات اپ لوڈ اور پراسیس کریں۔ انتہائی حساس معلومات اپ لوڈ نہ کریں۔"))
+    st.stop()
 
 # Inputs: file upload and manual-entry route
 if "manual_sales" not in st.session_state:
@@ -379,6 +544,14 @@ if page=="Overview":
             st.markdown(f'<div class="review-panel">◉ {tr("Expenses are","اخراجات فروخت کا")} <b>{expense_ratio:.1f}%</b> {tr("of sales.","ہیں۔")}</div>',unsafe_allow_html=True)
         st.caption(tr("Flags are review signals, not proof of wrongdoing.","یہ جائزے کے اشارے ہیں، غلط کام کا ثبوت نہیں۔"))
 
+    st.subheader(tr("Export financial review", "مالی رپورٹ ڈاؤن لوڈ کریں"))
+    report_summary = {"Total sales": sales_total, "Product costs": cost_total, "Gross profit": gross, "Gross margin (%)": margin, "Listed expenses": expense_total, "Profit after listed expenses": net if not sales.empty and not expenses.empty else "Not available"}
+    ex1, ex2 = st.columns(2)
+    with ex1:
+        st.download_button(tr("Download Excel report", "Excel رپورٹ ڈاؤن لوڈ کریں"), report_excel_bytes(sales, expenses, report_summary), "MarginLeak_Financial_Report.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True)
+    with ex2:
+        st.download_button(tr("Download PDF report", "PDF رپورٹ ڈاؤن لوڈ کریں"), report_pdf_bytes(report_summary, products, expenses), "MarginLeak_Financial_Report.pdf", "application/pdf", use_container_width=True)
+
 elif page=="Products":
     st.subheader(tr("Product profitability","مصنوعات کا منافع"))
 
@@ -485,7 +658,7 @@ elif page=="Expenses":
         else: st.dataframe(dup,use_container_width=True,hide_index=True)
         st.dataframe(expenses,use_container_width=True,hide_index=True)
 
-else: # AI Insights
+elif page=="AI Insights":
     st.subheader(tr("AI business analyst","AI کاروباری تجزیہ کار"))
     key=None
     try: key=st.secrets.get("GROQ_API_KEY")
@@ -504,4 +677,4 @@ else: # AI Insights
         except Exception as e: st.error(tr("AI request failed: ","AI درخواست ناکام ہوئی: ")+str(e))
 
 st.divider()
-st.caption("MarginLeak AI v7 • Financial analysis support • Verify source records before decisions.")
+st.caption("MarginLeak AI • Financial analysis and document Q&A • Verify source records before decisions.")
