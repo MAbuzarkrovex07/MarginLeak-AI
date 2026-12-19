@@ -368,7 +368,7 @@ if page == "Business Documents Chat":
     if st.button(tr("Process documents", "دستاویزات کا تجزیہ کریں"), type="primary", disabled=not rag_files):
         try:
             all_pages = []
-financial_facts = {}
+            financial_facts = {}
 
 for file in rag_files:
     all_pages.extend(extract_rag_pages(file))
