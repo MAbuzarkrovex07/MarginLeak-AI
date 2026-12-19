@@ -12,25 +12,79 @@ st.set_page_config(page_title="MarginLeak AI", page_icon="◈", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-:root { --ink:#17242b; --teal:#087e83; --mint:#dff5ef; --amber:#f1b84b; --paper:#f6f7f2; }
-html, body, [class*="css"] {font-family:'Manrope',sans-serif;}
-.stApp {background:radial-gradient(circle at 90% 4%,#e1f4ef 0,transparent 28%),linear-gradient(145deg,#f6f7f2,#edf2ef);color:var(--ink);}
+:root {
+  --ink:#172b2b; --teal:#087f78; --teal-dark:#075b57;
+  --mint:#e7f5f0; --amber:#e4a72f; --paper:#fbfaf5;
+}
+html, body, [class*="css"] {font-family:'Manrope',sans-serif!important;}
+.stApp {
+  background:linear-gradient(135deg,#fbfaf5 0%,#f0f7f4 55%,#fff8e9 100%)!important;
+  color:#172b2b!important;
+}
 .block-container {max-width:1450px;padding-top:1.35rem;padding-bottom:2rem;}
-h1,h2,h3,p,label {color:var(--ink);}
-[data-testid="stSidebar"] {background:linear-gradient(165deg,#142d32,#20575a 65%,#123c42);}
-[data-testid="stSidebar"] * {color:#f5fffb!important;}
-[data-testid="stMetric"] {background:#fff;border:1px solid #d8e6df;border-radius:15px;padding:15px;box-shadow:0 5px 18px #153b3210;}
-[data-testid="stMetricLabel"] {color:#54716b!important;}
-[data-testid="stMetricValue"] {color:#087e83!important;font-weight:800;}
-.stButton>button,.stDownloadButton>button {background:#087e83;color:#fff;border:0;border-radius:10px;font-weight:700;min-height:42px;}
-.stButton>button:hover,.stDownloadButton>button:hover {background:#075d62;color:#fff;}
-div[data-testid="stFileUploader"] {background:#fff;border:1px dashed #54a79e;border-radius:14px;padding:12px;}
-div[data-testid="stDataFrame"] {border:1px solid #d8e6df;border-radius:12px;}
+/* Main page text: force high contrast even if the user's Streamlit theme is dark. */
+.stApp, .stApp p, .stApp label, .stApp li, .stApp span,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp [data-testid="stMarkdownContainer"] {color:#172b2b;}
+.stApp [data-testid="stCaptionContainer"], .stApp small {color:#526b67!important;}
+/* Sidebar uses a light jade surface, not navy/black. */
+[data-testid="stSidebar"] {
+  background:linear-gradient(165deg,#e1f3ed 0%,#d2ebe4 55%,#f5f0df 100%)!important;
+  border-right:1px solid #b8d8ce;
+}
+[data-testid="stSidebar"] * {color:#173b38!important;}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {color:#42645e!important;}
+[data-testid="stSidebar"] [role="radiogroup"] label {
+  background:#f8fcfa;border:1px solid #c8e1d8;border-radius:9px;
+  padding:7px 10px;margin:3px 0;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {background:#fff2d5;}
+/* KPI cards */
+[data-testid="stMetric"] {
+  background:#ffffff!important;border:1px solid #cfe2da;border-radius:15px;
+  padding:15px;box-shadow:0 5px 18px rgba(23,59,52,.07);
+}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {color:#48645e!important;}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {color:#08766f!important;font-weight:800!important;}
+/* Buttons */
+.stButton>button,.stDownloadButton>button {
+  background:#087f78!important;color:#ffffff!important;border:0!important;
+  border-radius:10px;font-weight:700;min-height:42px;
+}
+.stButton>button p,.stDownloadButton>button p {color:#ffffff!important;}
+.stButton>button:hover,.stDownloadButton>button:hover {background:#075b57!important;color:#ffffff!important;}
+/* Form controls and upload area */
+.stApp input,.stApp textarea,
+.stApp [data-baseweb="select"] > div,
+.stApp [data-baseweb="input"] > div {
+  background:#ffffff!important;color:#172b2b!important;
+  border-color:#b9d4cb!important;
+}
+.stApp input::placeholder,.stApp textarea::placeholder {color:#718781!important;}
+.stApp [data-baseweb="select"] span,
+.stApp [data-baseweb="select"] input {color:#172b2b!important;}
+div[data-testid="stFileUploader"] {
+  background:#ffffff!important;border:1px dashed #54a79e;border-radius:14px;padding:12px;
+}
+div[data-testid="stFileUploader"] * {color:#24443f!important;}
+div[data-testid="stDataFrame"],div[data-testid="stTable"] {
+  background:#ffffff!important;border:1px solid #cfe2da;border-radius:12px;
+}
 div[data-testid="stAlert"] {border-radius:12px;}
-.hero {padding:25px;border-radius:20px;background:linear-gradient(110deg,#d8eee7,#fff0ce 55%,#e6f2f2);border:1px solid #c8ded5;margin-bottom:18px;}
-.kicker {color:#087e83;text-transform:uppercase;letter-spacing:1.7px;font-size:11px;font-weight:800;}
-.review-panel {background:#fff;border:1px solid #d8e6df;border-left:4px solid #087e83;border-radius:12px;padding:14px 16px;margin:8px 0;color:#17242b;}
-.review-panel p,.review-panel span,.review-panel div {color:#17242b!important;}
+/* Distinctive brand banner and review panels */
+.hero {
+  padding:25px;border-radius:20px;
+  background:linear-gradient(110deg,#d9f0e8,#fff0cf 55%,#e5f4ef);
+  border:1px solid #c5ded4;margin-bottom:18px;
+}
+.kicker {color:#08766f!important;text-transform:uppercase;letter-spacing:1.7px;font-size:11px;font-weight:800;}
+.review-panel {
+  background:#ffffff!important;border:1px solid #c9ded5;
+  border-left:4px solid #087f78;border-radius:12px;
+  padding:14px 16px;margin:8px 0;color:#172b2b!important;
+  font-size:14px;line-height:1.55;
+}
+.review-panel p,.review-panel span,.review-panel div,.review-panel b {color:#172b2b!important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -262,7 +316,7 @@ elif page=="Products":
     else:
         limit=st.slider(tr("Review products below this margin (%)","اس حد سے کم مارجن والی مصنوعات دکھائیں (%)"),0,50,10)
         low=products[(products.gross_margin_pct>=0)&(products.gross_margin_pct<limit)]
-        if not low.empty: st.warning(tr("Low-margin products: ","کم منافع والی مصنوعات: ")+", ".join(low.product.astype(str)))
+        if not low.empty: st.warning(tr("Low-margin products: ","کم منافع والی مصنوعات: ")+", ".join(low["product"].astype(str)))
         st.dataframe(products,use_container_width=True,hide_index=True)
         fig=px.bar(products.sort_values("gross_profit"),x="gross_profit",y="product",orientation="h",color="gross_profit",color_continuous_scale=["#d76b58","#e9b949","#168f83"])
         fig.update_layout(template="plotly_white",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
