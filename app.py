@@ -85,6 +85,33 @@ div[data-testid="stAlert"] {border-radius:12px;}
   font-size:14px;line-height:1.55;
 }
 .review-panel p,.review-panel span,.review-panel div,.review-panel b {color:#172b2b!important;}
+
+/* High-contrast text selection, including browser-highlighted text. */
+::selection { background:#f4c85a!important; color:#142b29!important; }
+::-moz-selection { background:#f4c85a!important; color:#142b29!important; }
+/* Streamlit file uploader: explicitly override its dark dropzone surface. */
+.stApp [data-testid="stFileUploaderDropzone"],
+.stApp [data-testid="stFileUploaderDropzone"] > div {
+  background:#ffffff!important;
+  color:#173b38!important;
+  border:1px dashed #68a99c!important;
+}
+.stApp [data-testid="stFileUploaderDropzone"] *,
+.stApp [data-testid="stFileUploaderDropzone"] small {
+  color:#24443f!important;
+}
+.stApp [data-testid="stFileUploaderDropzone"] button {
+  background:#e5f4ef!important;
+  color:#075b57!important;
+  border:1px solid #9bcabd!important;
+}
+.stApp [data-testid="stFileUploaderDropzone"] button * {color:#075b57!important;}
+/* Make notices, expanders and table text readable in light mode. */
+.stApp [data-testid="stAlert"] {background:#fff!important;color:#172b2b!important;border:1px solid #d4e4dd;}
+.stApp [data-testid="stAlert"] * {color:#172b2b!important;}
+.stApp [data-testid="stExpander"] {background:#fff!important;border:1px solid #d4e4dd;border-radius:12px;}
+.stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary * {color:#172b2b!important;}
+.stApp [data-testid="stDataFrame"] * {color:#172b2b!important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -279,6 +306,34 @@ if not expenses.empty and len(expenses)>=4:
     q1=expenses.amount.quantile(.25); q3=expenses.amount.quantile(.75); iqr=q3-q1
     if iqr>0: outliers=expenses[expenses.amount>q3+1.5*iqr]
 
+
+def style_chart(fig, height=440):
+    """Apply consistent high-contrast styling to Plotly charts."""
+    fig.update_layout(
+        template="plotly_white",
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
+        font=dict(family="Manrope, Arial, sans-serif", size=13, color="#172b2b"),
+        title_font=dict(size=17, color="#172b2b"),
+        height=height,
+        margin=dict(l=24, r=55, t=35, b=55),
+        hoverlabel=dict(bgcolor="#173b38", font_color="#ffffff", font_size=13),
+        legend=dict(font=dict(color="#172b2b"), title_font=dict(color="#172b2b")),
+    )
+    fig.update_xaxes(
+        title_font=dict(color="#24443f", size=13),
+        tickfont=dict(color="#24443f", size=12),
+        gridcolor="#e5eee9",
+        zerolinecolor="#78928a",
+    )
+    fig.update_yaxes(
+        title_font=dict(color="#24443f", size=13),
+        tickfont=dict(color="#24443f", size=12),
+        gridcolor="#e5eee9",
+        zerolinecolor="#78928a",
+    )
+    return fig
+
 if page=="Overview":
     st.markdown(f'<div class="kicker">{tr("EXECUTIVE SNAPSHOT","کاروباری خلاصہ")}</div>',unsafe_allow_html=True)
     st.subheader(tr("Your business at a glance","آپ کے کاروبار کی صورتحال"))
@@ -288,14 +343,28 @@ if page=="Overview":
     if not sales.empty and not expenses.empty:
         st.metric(tr("Profit after listed expenses","درج شدہ اخراجات کے بعد منافع"),f"{net:,.2f}")
         st.caption(tr("Only expenses included in this file are counted; missing costs are excluded.","صرف فائل میں درج اخراجات شامل ہیں۔"))
-    left,right=st.columns([1.4,1])
+
+    left,right=st.columns([1.45,1])
     with left:
-        st.subheader(tr("Product performance","مصنوعات کی کارکردگی"))
+        st.subheader(tr("Top product performance","بہترین مصنوعات کی کارکردگی"))
         if not products.empty:
-            fig=px.bar(products,x="product",y="gross_profit",color="gross_profit",color_continuous_scale=["#d76b58","#e9b949","#168f83"])
-            fig.update_layout(template="plotly_white",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",coloraxis_showscale=False)
+            top_products=products.sort_values("gross_profit",ascending=False).head(10).copy()
+            top_products["profit_label"]=top_products["gross_profit"].map(lambda v:f"{v:,.2f}")
+            top_products["profit_status"]=top_products["gross_profit"].map(lambda v: "Loss" if v<0 else "Profit")
+            fig=px.bar(
+                top_products.sort_values("gross_profit"),
+                x="product",y="gross_profit",color="profit_status",
+                color_discrete_map={"Profit":"#087f78","Loss":"#cf594f"},
+                text="profit_label",
+                labels={"product":tr("Product","مصنوعات"),"gross_profit":tr("Gross profit","مجموعی منافع"),"profit_status":tr("Result","نتیجہ")},
+            )
+            fig.update_traces(textposition="outside",cliponaxis=False,textfont=dict(color="#172b2b",size=12))
+            fig.update_layout(showlegend=False,xaxis_tickangle=-25)
+            fig=style_chart(fig,height=440)
             st.plotly_chart(fig,use_container_width=True)
-        else: st.info(tr("No sales product table found.","مصنوعات کی فروخت کا ڈیٹا نہیں۔"))
+            st.caption(tr("Showing up to 10 products ranked by gross profit. Open Products for the full list.","مجموعی منافع کے لحاظ سے زیادہ سے زیادہ 10 مصنوعات دکھائی گئی ہیں۔ مکمل فہرست کے لیے Products کھولیں۔"))
+        else:
+            st.info(tr("No sales product table found.","مصنوعات کی فروخت کا ڈیٹا نہیں۔"))
     with right:
         st.subheader(tr("Items to review","جائزے کے لیے نکات"))
         if not products.empty and (products.gross_profit<0).any():
@@ -312,15 +381,31 @@ if page=="Overview":
 
 elif page=="Products":
     st.subheader(tr("Product profitability","مصنوعات کا منافع"))
-    if products.empty: st.info(tr("No product data available.","مصنوعات کا ڈیٹا موجود نہیں۔"))
+    if products.empty:
+        st.info(tr("No product data available.","مصنوعات کا ڈیٹا موجود نہیں۔"))
     else:
         limit=st.slider(tr("Review products below this margin (%)","اس حد سے کم مارجن والی مصنوعات دکھائیں (%)"),0,50,10)
         low=products[(products.gross_margin_pct>=0)&(products.gross_margin_pct<limit)]
-        if not low.empty: st.warning(tr("Low-margin products: ","کم منافع والی مصنوعات: ")+", ".join(low["product"].astype(str)))
+        if not low.empty:
+            st.warning(tr("Low-margin products: ","کم منافع والی مصنوعات: ")+", ".join(low["product"].astype(str)))
         st.dataframe(products,use_container_width=True,hide_index=True)
-        fig=px.bar(products.sort_values("gross_profit"),x="gross_profit",y="product",orientation="h",color="gross_profit",color_continuous_scale=["#d76b58","#e9b949","#168f83"])
-        fig.update_layout(template="plotly_white",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
+        st.subheader(tr("Gross profit by product","ہر پروڈکٹ کا مجموعی منافع"))
+        chart_data=products.sort_values("gross_profit").copy()
+        chart_data["profit_label"]=chart_data["gross_profit"].map(lambda v:f"{v:,.2f}")
+        chart_data["profit_status"]=chart_data["gross_profit"].map(lambda v:"Loss" if v<0 else "Profit")
+        fig=px.bar(
+            chart_data,x="gross_profit",y="product",orientation="h",
+            color="profit_status",color_discrete_map={"Profit":"#087f78","Loss":"#cf594f"},
+            text="profit_label",
+            labels={"gross_profit":tr("Gross profit","مجموعی منافع"),"product":tr("Product","مصنوعات"),"profit_status":tr("Result","نتیجہ")},
+            hover_data={"quantity":":,.0f","sales":":,.2f","product_cost":":,.2f","gross_profit":":,.2f","gross_margin_pct":":.1f","profit_label":False,"profit_status":False},
+        )
+        fig.update_traces(textposition="outside",cliponaxis=False,textfont=dict(color="#172b2b",size=12))
+        fig.update_layout(showlegend=False)
+        chart_height=min(1200,max(480,34*len(chart_data)+100))
+        fig=style_chart(fig,height=chart_height)
         st.plotly_chart(fig,use_container_width=True)
+        st.caption(tr("Product names appear on the left; exact gross-profit values appear beside each bar. Positive and negative results use different colours.","پروڈکٹ کے نام بائیں جانب اور منافع کی رقم ہر بار کے ساتھ دکھائی گئی ہے۔ مثبت اور منفی نتائج کے رنگ الگ ہیں۔"))
 
 elif page=="Expenses":
     st.subheader(tr("Expense intelligence","اخراجات کا تجزیہ"))
@@ -329,9 +414,16 @@ elif page=="Expenses":
         st.metric(tr("Total listed expenses","کل درج شدہ اخراجات"),f"{expense_total:,.2f}")
         st.metric(tr("Expenses as % of sales","فروخت کے مقابلے اخراجات"),f"{expense_ratio:.1f}%" if expense_ratio is not None else "—")
         st.subheader(tr("Spending by category","قسم کے لحاظ سے اخراجات"))
-        fig=px.bar(expense_summary,x="category",y="amount",color="amount",color_continuous_scale=["#77c8bd","#168f83","#e9b949"])
-        fig.update_layout(template="plotly_white",paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",coloraxis_showscale=False)
+        expense_chart=expense_summary.sort_values("amount",ascending=False).copy()
+        expense_chart["amount_label"]=expense_chart["amount"].map(lambda v:f"{v:,.2f}")
+        fig=px.bar(expense_chart,x="category",y="amount",text="amount_label",
+                   color_discrete_sequence=["#d69a2d"],
+                   labels={"amount":tr("Expense amount","اخراجات کی رقم"),"category":tr("Expense category","اخراجات کی قسم")})
+        fig.update_traces(textposition="outside",cliponaxis=False,textfont=dict(color="#172b2b",size=12))
+        fig.update_layout(showlegend=False,xaxis_tickangle=-25)
+        fig=style_chart(fig,height=440)
         st.plotly_chart(fig,use_container_width=True)
+        st.caption(tr("Each expense category has its own column; exact amounts are printed above the columns.","ہر اخراجاتی قسم کا الگ کالم ہے اور مکمل رقم کالم کے اوپر درج ہے۔"))
         st.subheader(tr("Unusually large expense entries","غیر معمولی بڑی انٹریز"))
         if len(expenses)<4: st.caption(tr("At least 4 rows are needed for this statistical check.","اس جانچ کے لیے کم از کم 4 انٹریز ضروری ہیں۔"))
         elif outliers.empty: st.success(tr("No unusually large entries were flagged.","کوئی غیر معمولی بڑی انٹری نہیں ملی۔"))
@@ -362,4 +454,4 @@ else: # AI Insights
         except Exception as e: st.error(tr("AI request failed: ","AI درخواست ناکام ہوئی: ")+str(e))
 
 st.divider()
-st.caption("MarginLeak AI • Financial analysis support • Verify source records before decisions.")
+st.caption("MarginLeak AI v7 • Financial analysis support • Verify source records before decisions.")
