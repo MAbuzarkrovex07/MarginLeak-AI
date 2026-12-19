@@ -386,26 +386,28 @@ elif page=="Products":
     else:
         limit=st.slider(tr("Review products below this margin (%)","اس حد سے کم مارجن والی مصنوعات دکھائیں (%)"),0,50,10)
         low=products[(products.gross_margin_pct>=0)&(products.gross_margin_pct<limit)]
-        if not low.empty:
-    st.markdown(
-        f"""
-        <div style="
-            background:#fff4d6;
-            color:#493500;
-            border:1px solid #e5bd61;
-            border-left:5px solid #d69a2d;
-            border-radius:10px;
-            padding:14px 18px;
-            margin:12px 0;
-            font-size:15px;
-            font-weight:600;
-        ">
-            ⚠️ {tr("Low-margin products: ","کم منافع والی مصنوعات: ")}
-            {", ".join(low["product"].astype(str))}
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+     if not low.empty:
+            low_names = ", ".join(low["product"].astype(str))
+
+            st.markdown(
+                f"""
+                <div style="
+                    background-color: #fff4d6;
+                    color: #493500;
+                    border: 1px solid #e5bd61;
+                    border-left: 5px solid #d69a2d;
+                    border-radius: 10px;
+                    padding: 14px 18px;
+                    margin: 12px 0;
+                    font-size: 15px;
+                    font-weight: 600;
+                ">
+                    ⚠️ {tr("Low-margin products: ", "کم منافع والی مصنوعات: ")}
+                    {low_names}
+                </div>
+                """,
+                unsafe_allow_html=True
+            )
         st.dataframe(products,use_container_width=True,hide_index=True)
         st.subheader(tr("Gross profit by product","ہر پروڈکٹ کا مجموعی منافع"))
         chart_data=products.sort_values("gross_profit").copy()
