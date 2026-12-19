@@ -366,19 +366,19 @@ if page == "Business Documents Chat":
     st.caption(tr("Upload invoices, receipts, reports or spreadsheets, then ask questions about their contents.", "انوائس، رسیدیں، رپورٹس یا اسپریڈشیٹ اپ لوڈ کریں اور ان کے بارے میں سوال پوچھیں۔"))
     rag_files = st.file_uploader(tr("Upload business documents", "کاروباری دستاویزات اپ لوڈ کریں"), type=["pdf", "docx", "txt", "csv", "xlsx"], accept_multiple_files=True, key="rag_files")
     if st.button(tr("Process documents", "دستاویزات کا تجزیہ کریں"), type="primary", disabled=not rag_files):
-        try:
+       try:
             all_pages = []
             financial_facts = {}
 
-for file in rag_files:
-    all_pages.extend(extract_rag_pages(file))
+            for file in rag_files:
+                all_pages.extend(extract_rag_pages(file))
 
-    if file.name.lower().endswith(".xlsx"):
-        facts = get_excel_financial_facts(file)
-        if facts:
-            financial_facts[file.name] = facts
+                if file.name.lower().endswith(".xlsx"):
+                    facts = get_excel_financial_facts(file)
+                    if facts:
+                        financial_facts[file.name] = facts
 
-chunks = chunk_document_pages(all_pages)
+            chunks = chunk_document_pages(all_pages)
             if not chunks:
                 st.warning(tr("No readable text was found. Scanned PDFs may need OCR or manual text extraction.", "قابلِ مطالعہ متن نہیں ملا۔ اسکین شدہ PDF کے لیے OCR یا دستی متن درکار ہو سکتا ہے۔"))
             else:
