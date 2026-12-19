@@ -288,6 +288,52 @@ def make_sales(df):
     return df
 
 def make_expenses(df):
+  def get_excel_financial_facts(upload):
+    book = pd.ExcelFile(io.BytesIO(upload.getvalue()))
+    sheets = {s.lower(): s for s in book.sheet_names}
+
+    sales = pd.DataFrame()
+    expenses = pd.DataFrame()
+
+    if "sales" in sheets:
+        raw = pd.read_excel(book, sheet_name=sheets["sales"])
+        sales = make_sales(raw)
+
+    if "expenses" in sheets:
+        raw = pd.read_excel(book, sheet_name=sheets["expenses"])
+        expenses = make_expenses(raw)
+
+    facts = {}
+
+    if not sales.empty:
+        facts["total_sales"] = float(sales["sales_amount"].sum())
+        facts["product_costs"] = float(sales["product_cost"].sum())
+        facts["gross_profit"] = float(sales["gross_profit"].sum())
+
+        products = sales.groupby("product", as_index=False).agg(
+            sales=("sales_amount", "sum"),
+            gross_profit=("gross_profit", "sum")
+        )
+
+        facts["top_products_by_gross_profit"] = (
+            products.sort_values("gross_profit", ascending=False)
+            .head(10).to_dict("records")
+        )
+
+    if not expenses.empty:
+        facts["listed_expenses"] = float(expenses["amount"].sum())
+
+        categories = expenses.groupby("category")["amount"].sum()
+        facts["expenses_by_category"] = (
+            categories.sort_values(ascending=False).to_dict()
+        )
+
+    if "gross_profit" in facts and "listed_expenses" in facts:
+        facts["profit_after_listed_expenses"] = (
+            facts["gross_profit"] - facts["listed_expenses"]
+        )
+
+    return facts
     df=norm(df)
     if "amount" not in df.columns: return pd.DataFrame()
     df=num(df,["amount"])
@@ -322,9 +368,17 @@ if page == "Business Documents Chat":
     if st.button(tr("Process documents", "دستاویزات کا تجزیہ کریں"), type="primary", disabled=not rag_files):
         try:
             all_pages = []
-            for file in rag_files:
-                all_pages.extend(extract_rag_pages(file))
-            chunks = chunk_document_pages(all_pages)
+financial_facts = {}
+
+for file in rag_files:
+    all_pages.extend(extract_rag_pages(file))
+
+    if file.name.lower().endswith(".xlsx"):
+        facts = get_excel_financial_facts(file)
+        if facts:
+            financial_facts[file.name] = facts
+
+chunks = chunk_document_pages(all_pages)
             if not chunks:
                 st.warning(tr("No readable text was found. Scanned PDFs may need OCR or manual text extraction.", "قابلِ مطالعہ متن نہیں ملا۔ اسکین شدہ PDF کے لیے OCR یا دستی متن درکار ہو سکتا ہے۔"))
             else:
@@ -340,34 +394,96 @@ if page == "Business Documents Chat":
         question = st.text_input(tr("Ask a question about your documents", "اپنی دستاویزات کے بارے میں سوال پوچھیں"), key="rag_question")
         if st.button(tr("Ask documents", "سوال پوچھیں"), disabled=not question.strip()):
             try:
+                financial_keywords = [
+                "profit", "sales", "revenue", "cost", "expense",
+                "margin", "product", "earning", "earned",
+                "منافع", "فروخت", "اخراجات", "لاگت"
+            ]
+
+            is_financial_question = any(
+                word in question.lower() for word in financial_keywords
+            )
+
+            financial_facts = rag.get("financial_facts", {})
+
+            if is_financial_question and financial_facts:
+                context = "\n\n".join(
+                    f"SOURCE: {filename}\nFINANCIAL FACTS: "
+                    f"{json.dumps(facts, default=str)}"
+                    for filename, facts in financial_facts.items()
+                )
+                matches = []
+
+            else:
                 query_vector = rag["vectorizer"].transform([question.strip()])
                 scores = cosine_similarity(query_vector, rag["matrix"]).ravel()
                 best = scores.argsort()[::-1][:4]
-                matches = [rag["chunks"][i] for i in best if scores[i] >= 0.04]
+                matches = [
+                    rag["chunks"][i] for i in best if scores[i] >= 0.04
+                ]
+
                 if not matches:
-                    st.warning(tr("I could not find a matching passage. Try using the wording found in your document.", "متعلقہ عبارت نہیں ملی۔ دستاویز میں استعمال ہونے والے الفاظ سے سوال کریں۔"))
+                    st.warning(tr(
+                        "I could not find a matching passage. Try different wording.",
+                        "متعلقہ عبارت نہیں ملی۔ سوال کے الفاظ تبدیل کریں۔"
+                    ))
+                    context = ""
                 else:
-                    context = "\n\n".join([f"SOURCE: {m['source']}\nCONTENT: {m['text']}" for m in matches])
-                    try:
-                        api_key = st.secrets.get("GROQ_API_KEY")
-                    except Exception:
-                        api_key = os.getenv("GROQ_API_KEY")
-                    if not api_key:
-                        st.warning(tr("Add GROQ_API_KEY in Streamlit Secrets to generate an AI answer. Retrieved passages are shown below.", "AI جواب کے لیے Streamlit Secrets میں GROQ_API_KEY شامل کریں۔ حاصل کردہ عبارتیں نیچے ہیں۔"))
-                        answer = ""
-                    else:
-                        from groq import Groq
-                        lang = "simple English" if st.session_state.language == "English" else "simple Urdu"
-                        response = Groq(api_key=api_key).chat.completions.create(
-                            model="openai/gpt-oss-20b",
-                            messages=[
-                                {"role": "system", "content": f"Answer in {lang}. Use only the supplied document excerpts. If the answer is not present, say so. Cite supporting sources using their exact SOURCE labels. Do not invent figures or assume missing information."},
-                                {"role": "user", "content": f"QUESTION: {question}\n\nDOCUMENT EXCERPTS:\n{context}"}
-                            ], temperature=0.1
-                        )
-                        answer = response.choices[0].message.content
-                        st.markdown(answer)
-                    with st.expander(tr("Retrieved document passages", "دستاویز سے حاصل شدہ عبارتیں")):
+                    context = "\n\n".join(
+                        f"SOURCE: {m['source']}\nCONTENT: {m['text']}"
+                        for m in matches
+                    )
+
+            if context:
+                try:
+                    api_key = st.secrets.get("GROQ_API_KEY")
+                except Exception:
+                    api_key = os.getenv("GROQ_API_KEY")
+
+                if not api_key:
+                    st.warning("Add GROQ_API_KEY in Streamlit Secrets.")
+                else:
+                    from groq import Groq
+
+                    lang = (
+                        "simple English"
+                        if st.session_state.language == "English"
+                        else "simple Urdu"
+                    )
+
+                    response = Groq(api_key=api_key).chat.completions.create(
+                        model="openai/gpt-oss-20b",
+                        messages=[
+                            {
+                                "role": "system",
+                                "content": (
+                                    f"Answer in {lang}. Use only supplied facts "
+                                    "or document excerpts. Financial figures "
+                                    "are calculated by Python. Do not invent "
+                                    "numbers. Distinguish gross profit from "
+                                    "profit after listed expenses. Mention "
+                                    "when information is unavailable. "
+                                    "Cite exact SOURCE labels."
+                                )
+                            },
+                            {
+                                "role": "user",
+                                "content": (
+                                    f"QUESTION: {question}\n\n"
+                                    f"SOURCE INFORMATION:\n{context}"
+                                )
+                            }
+                        ],
+                        temperature=0.1
+                    )
+
+                    st.markdown(response.choices[0].message.content)
+
+                if matches:
+                    with st.expander(tr(
+                        "Retrieved document passages",
+                        "دستاویز سے حاصل شدہ عبارتیں"
+                    )):
                         for match in matches:
                             st.markdown(f"**{match['source']}**")
                             st.write(match["text"])
