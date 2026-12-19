@@ -381,51 +381,81 @@ if page=="Overview":
 
 elif page=="Products":
     st.subheader(tr("Product profitability","مصنوعات کا منافع"))
+
     if products.empty:
         st.info(tr("No product data available.","مصنوعات کا ڈیٹا موجود نہیں۔"))
+
     else:
-        limit=st.slider(tr("Review products below this margin (%)","اس حد سے کم مارجن والی مصنوعات دکھائیں (%)"),0,50,10)
-        low=products[(products.gross_margin_pct>=0)&(products.gross_margin_pct<limit)]
-     if not low.empty:
+        limit = st.slider(
+            tr("Review products below this margin (%)","اس حد سے کم مارجن والی مصنوعات دکھائیں (%)"),
+            0, 50, 10
+        )
+
+        low = products[
+            (products.gross_margin_pct >= 0) &
+            (products.gross_margin_pct < limit)
+        ]
+
+        if not low.empty:
             low_names = ", ".join(low["product"].astype(str))
 
             st.markdown(
                 f"""
                 <div style="
-                    background-color: #fff4d6;
-                    color: #493500;
-                    border: 1px solid #e5bd61;
-                    border-left: 5px solid #d69a2d;
-                    border-radius: 10px;
-                    padding: 14px 18px;
-                    margin: 12px 0;
-                    font-size: 15px;
-                    font-weight: 600;
+                    background-color:#fff4d6;
+                    color:#493500;
+                    border:1px solid #e5bd61;
+                    border-left:5px solid #d69a2d;
+                    border-radius:10px;
+                    padding:14px 18px;
+                    margin:12px 0;
+                    font-size:15px;
+                    font-weight:600;
                 ">
-                    ⚠️ {tr("Low-margin products: ", "کم منافع والی مصنوعات: ")}
+                    ⚠️ {tr("Low-margin products: ","کم منافع والی مصنوعات: ")}
                     {low_names}
                 </div>
                 """,
                 unsafe_allow_html=True
             )
-        st.dataframe(products,use_container_width=True,hide_index=True)
+
+        st.dataframe(products, use_container_width=True, hide_index=True)
+
         st.subheader(tr("Gross profit by product","ہر پروڈکٹ کا مجموعی منافع"))
-        chart_data=products.sort_values("gross_profit").copy()
-        chart_data["profit_label"]=chart_data["gross_profit"].map(lambda v:f"{v:,.2f}")
-        chart_data["profit_status"]=chart_data["gross_profit"].map(lambda v:"Loss" if v<0 else "Profit")
-        fig=px.bar(
-            chart_data,x="gross_profit",y="product",orientation="h",
-            color="profit_status",color_discrete_map={"Profit":"#087f78","Loss":"#cf594f"},
-            text="profit_label",
-            labels={"gross_profit":tr("Gross profit","مجموعی منافع"),"product":tr("Product","مصنوعات"),"profit_status":tr("Result","نتیجہ")},
-            hover_data={"quantity":":,.0f","sales":":,.2f","product_cost":":,.2f","gross_profit":":,.2f","gross_margin_pct":":.1f","profit_label":False,"profit_status":False},
+
+        chart_data = products.sort_values("gross_profit").copy()
+        chart_data["profit_label"] = chart_data["gross_profit"].map(lambda v: f"{v:,.2f}")
+        chart_data["profit_status"] = chart_data["gross_profit"].map(
+            lambda v: "Loss" if v < 0 else "Profit"
         )
-        fig.update_traces(textposition="outside",cliponaxis=False,textfont=dict(color="#172b2b",size=12))
+
+        fig = px.bar(
+            chart_data,
+            x="gross_profit",
+            y="product",
+            orientation="h",
+            color="profit_status",
+            color_discrete_map={"Profit":"#087f78","Loss":"#cf594f"},
+            text="profit_label",
+            labels={
+                "gross_profit":tr("Gross profit","مجموعی منافع"),
+                "product":tr("Product","مصنوعات"),
+                "profit_status":tr("Result","نتیجہ")
+            }
+        )
+
+        fig.update_traces(
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(color="#172b2b",size=12)
+        )
+
         fig.update_layout(showlegend=False)
-        chart_height=min(1200,max(480,34*len(chart_data)+100))
-        fig=style_chart(fig,height=chart_height)
-        st.plotly_chart(fig,use_container_width=True)
-        st.caption(tr("Product names appear on the left; exact gross-profit values appear beside each bar. Positive and negative results use different colours.","پروڈکٹ کے نام بائیں جانب اور منافع کی رقم ہر بار کے ساتھ دکھائی گئی ہے۔ مثبت اور منفی نتائج کے رنگ الگ ہیں۔"))
+
+        chart_height = min(1200, max(480, 34 * len(chart_data) + 100))
+        fig = style_chart(fig, height=chart_height)
+
+        st.plotly_chart(fig, use_container_width=True)
 
 elif page=="Expenses":
     st.subheader(tr("Expense intelligence","اخراجات کا تجزیہ"))
