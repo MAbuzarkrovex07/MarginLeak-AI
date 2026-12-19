@@ -386,8 +386,8 @@ if page == "Business Documents Chat":
                 st.session_state.rag_index = {"chunks": chunks, "vectorizer": vectorizer, "matrix": matrix, "files": [f.name for f in rag_files]}
                 st.session_state.rag_history = []
                 st.success(tr(f"Processed {len(rag_files)} document(s) into {len(chunks)} searchable sections.", f"{len(rag_files)} دستاویزات کے {len(chunks)} قابلِ تلاش حصے تیار ہو گئے۔"))
-        except Exception as e:
-            st.error(tr("Could not process documents: ", "دستاویزات پراسیس نہیں ہو سکیں: ") + str(e))
+       except Exception as e:
+                st.error(tr("Could not process documents: ", "دستاویزات پراسیس نہیں ہو سکیں: ") + str(e))
     rag = st.session_state.get("rag_index")
     if rag:
         st.caption(tr("Indexed files: ", "شامل کردہ فائلیں: ") + ", ".join(rag["files"]))
