@@ -72,6 +72,49 @@ div[data-testid="stFileUploader"] * {color:#24443f!important;}
 div[data-testid="stDataFrame"],div[data-testid="stTable"] {
   background:#ffffff!important;border:1px solid #cfe2da;border-radius:12px;
 }
+/* Dataframe hover toolbar: make download, search, hide and fullscreen controls visible. */
+.stApp [data-testid="stElementToolbar"],
+.stApp [data-testid="stElementToolbar"] > div,
+.stApp [data-testid="stElementToolbar"] [role="toolbar"] {
+  background:#f7fbf9!important;
+  color:#173b38!important;
+  border:1px solid #a9cec2!important;
+  border-radius:9px!important;
+  box-shadow:0 3px 12px rgba(23,59,52,.16)!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stElementToolbar"] button,
+.stApp [data-testid="stElementToolbar"] [role="button"],
+.stApp [data-testid="stElementToolbar"] [data-testid] {
+  color:#173b38!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stElementToolbar"] button:hover,
+.stApp [data-testid="stElementToolbar"] [role="button"]:hover {
+  background:#dcefe8!important;
+  color:#075b57!important;
+}
+.stApp [data-testid="stElementToolbar"] svg,
+.stApp [data-testid="stElementToolbar"] svg * {
+  color:#173b38!important;
+  fill:currentColor!important;
+  stroke:currentColor!important;
+  opacity:1!important;
+}
+/* Toolbar popover/menu surfaces and their labels. */
+.stApp [data-testid="stPopover"] [data-baseweb="popover"],
+.stApp [data-testid="stPopover"] [role="menu"],
+.stApp [role="menu"] {
+  background:#ffffff!important;
+  color:#173b38!important;
+  border:1px solid #cfe2da!important;
+}
+.stApp [role="menu"] *,
+.stApp [role="menuitem"] {
+  color:#173b38!important;
+  opacity:1!important;
+}
+.stApp [role="menuitem"]:hover {background:#e8f4f0!important;}
 div[data-testid="stAlert"] {border-radius:12px;}
 /* Distinctive brand banner and review panels */
 .hero {
