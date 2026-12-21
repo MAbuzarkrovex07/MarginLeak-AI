@@ -600,7 +600,6 @@ if page == "Business Documents Chat":
                     "simple English"
                     if st.session_state.language == "English"
                     else "simple Urdu"
-                )
                         )
                         response = Groq(api_key=api_key).chat.completions.create(
                             model="openai/gpt-oss-20b",
