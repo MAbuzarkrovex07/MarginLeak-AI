@@ -846,7 +846,7 @@ if page == "Overview":
                     "profit_status": tr("Result", "نتیجہ"),
                 },
             )
-            fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
+            fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
             fig.update_layout(showlegend=False, xaxis_tickangle=-25)
             fig = style_chart(fig, height=440)
             st.plotly_chart(fig, use_container_width=True)
@@ -964,7 +964,7 @@ elif page == "Products":
                 "profit_status": tr("Result", "نتیجہ"),
             },
         )
-        fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
+        fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
         fig.update_layout(showlegend=False)
         chart_height = min(1200, max(480, 34 * len(chart_data) + 100))
         fig = style_chart(fig, height=chart_height)
@@ -988,13 +988,13 @@ elif page == "Expenses":
             x="category",
             y="amount",
             text="amount_label",
-            color_discrete_sequence=["#d69a2d"],
+            color_discrete_sequence=["#986000"],
             labels={
                 "amount": tr("Expense amount", "اخراجات کی رقم"),
                 "category": tr("Expense category", "اخراجات کی قسم"),
             },
         )
-        fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
+        fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
         fig.update_layout(showlegend=False, xaxis_tickangle=-25)
         fig = style_chart(fig, height=440)
         st.plotly_chart(fig, use_container_width=True)
