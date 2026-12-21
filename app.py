@@ -87,6 +87,25 @@ div[data-testid="stAlert"] {border-radius:12px;}
   font-size:14px;line-height:1.55;
 }
 .review-panel p,.review-panel span,.review-panel div,.review-panel b {color:#172b2b!important;}
+/* API-key warning: use a distinct light amber panel with dark readable text. */
+.readable-warning {
+  display:block!important;
+  background:#fff1cc!important;
+  color:#493300!important;
+  border:1px solid #d6a43b!important;
+  border-left:5px solid #b77900!important;
+  border-radius:10px!important;
+  padding:13px 16px!important;
+  margin:10px 0!important;
+  font-size:14px!important;
+  line-height:1.55!important;
+  opacity:1!important;
+}
+.readable-warning, .readable-warning * {
+  color:#493300!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
 
 /* High-contrast text selection, including browser-highlighted text. */
 ::selection { background:#f4c85a!important; color:#142b29!important; }
@@ -108,12 +127,46 @@ div[data-testid="stAlert"] {border-radius:12px;}
   border:1px solid #9bcabd!important;
 }
 .stApp [data-testid="stFileUploaderDropzone"] button * {color:#075b57!important;}
-/* Make notices, expanders and table text readable in light mode. */
-.stApp [data-testid="stAlert"] {background:#fff!important;color:#172b2b!important;border:1px solid #d4e4dd;}
-.stApp [data-testid="stAlert"] * {color:#172b2b!important;}
+/* Message bars only: readable contrast for upload, document and API-key notices. */
+.stApp [data-testid="stAlert"] {
+  background:#e8f4f0!important;
+  border:1px solid #a9cec2!important;
+  border-left:5px solid #087f78!important;
+  border-radius:11px!important;
+  color:#173b38!important;
+  opacity:1!important;
+}
+.stApp [data-testid="stAlert"] > div,
+.stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stAlert"] p,
+.stApp [data-testid="stAlert"] span,
+.stApp [data-testid="stAlert"] div {
+  background:transparent!important;
+  color:#173b38!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.stApp [data-testid="stAlert"] svg {
+  color:#08766f!important;
+  fill:#08766f!important;
+  stroke:#08766f!important;
+}
+/* API-key notice: amber message bar with dark text, not navy-on-navy. */
+.stApp .readable-warning {
+  background:#fff1cc!important;
+  color:#493300!important;
+  border:1px solid #d6a43b!important;
+  border-left:5px solid #b77900!important;
+}
+.stApp .readable-warning, .stApp .readable-warning * {
+  background:transparent!important;
+  color:#493300!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+/* Keep expanders readable. */
 .stApp [data-testid="stExpander"] {background:#fff!important;border:1px solid #d4e4dd;border-radius:12px;}
 .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary * {color:#172b2b!important;}
-.stApp [data-testid="stDataFrame"] * {color:#172b2b!important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -590,10 +643,13 @@ if page == "Business Documents Chat":
                     api_key = st.session_state.get("user_groq_api_key", "").strip()
 
                     if not api_key:
-                        st.warning(tr(
-                            "Enter your own Groq API key in the sidebar to use AI features.",
-                            "AI فیچرز استعمال کرنے کے لیے سائیڈبار میں اپنی Groq API key درج کریں۔",
-                        ))
+                        st.markdown(
+                            f'<div class="readable-warning">'
+                            f'<strong>{tr("API key required", "API key درکار ہے")}</strong><br>'
+                            f'{tr("Enter your own Groq API key in the sidebar to use AI features.", "AI فیچرز استعمال کرنے کے لیے سائیڈبار میں اپنی Groq API key درج کریں۔")}'
+                            f'</div>',
+                            unsafe_allow_html=True,
+                        )
                     else:
                         from groq import Groq
                         lang = (
@@ -846,7 +902,7 @@ if page == "Overview":
                     "profit_status": tr("Result", "نتیجہ"),
                 },
             )
-            fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
+            fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
             fig.update_layout(showlegend=False, xaxis_tickangle=-25)
             fig = style_chart(fig, height=440)
             st.plotly_chart(fig, use_container_width=True)
@@ -964,7 +1020,7 @@ elif page == "Products":
                 "profit_status": tr("Result", "نتیجہ"),
             },
         )
-        fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
+        fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
         fig.update_layout(showlegend=False)
         chart_height = min(1200, max(480, 34 * len(chart_data) + 100))
         fig = style_chart(fig, height=chart_height)
@@ -988,13 +1044,13 @@ elif page == "Expenses":
             x="category",
             y="amount",
             text="amount_label",
-            color_discrete_sequence=["#986000"],
+            color_discrete_sequence=["#d69a2d"],
             labels={
                 "amount": tr("Expense amount", "اخراجات کی رقم"),
                 "category": tr("Expense category", "اخراجات کی قسم"),
             },
         )
-        fig.update_traces(textposition="inside", insidetextanchor="middle", cliponaxis=False, textfont=dict(color="#ffffff", size=12))
+        fig.update_traces(textposition="outside", cliponaxis=False, textfont=dict(color="#172b2b", size=12))
         fig.update_layout(showlegend=False, xaxis_tickangle=-25)
         fig = style_chart(fig, height=440)
         st.plotly_chart(fig, use_container_width=True)
