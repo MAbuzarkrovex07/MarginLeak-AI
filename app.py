@@ -127,46 +127,48 @@ div[data-testid="stAlert"] {border-radius:12px;}
   border:1px solid #9bcabd!important;
 }
 .stApp [data-testid="stFileUploaderDropzone"] button * {color:#075b57!important;}
-/* Message bars only: readable contrast for upload, document and API-key notices. */
-.stApp [data-testid="stAlert"] {
-  background:#e8f4f0!important;
-  border:1px solid #a9cec2!important;
-  border-left:5px solid #087f78!important;
-  border-radius:11px!important;
-  color:#173b38!important;
-  opacity:1!important;
-}
+/* Notices: keep info, success and warning text readable on every theme. */
+.stApp [data-testid="stAlert"],
 .stApp [data-testid="stAlert"] > div,
-.stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stAlert"] [data-testid="stMarkdownContainer"] {
+  background:#ffffff!important;
+  color:#172b2b!important;
+  border-color:#cfe2da!important;
+}
+.stApp [data-testid="stAlert"] *,
 .stApp [data-testid="stAlert"] p,
 .stApp [data-testid="stAlert"] span,
 .stApp [data-testid="stAlert"] div {
-  background:transparent!important;
-  color:#173b38!important;
+  color:#172b2b!important;
   opacity:1!important;
-  visibility:visible!important;
-}
-.stApp [data-testid="stAlert"] svg {
-  color:#08766f!important;
-  fill:#08766f!important;
-  stroke:#08766f!important;
-}
-/* API-key notice: amber message bar with dark text, not navy-on-navy. */
-.stApp .readable-warning {
-  background:#fff1cc!important;
-  color:#493300!important;
-  border:1px solid #d6a43b!important;
-  border-left:5px solid #b77900!important;
-}
-.stApp .readable-warning, .stApp .readable-warning * {
-  background:transparent!important;
-  color:#493300!important;
-  opacity:1!important;
-  visibility:visible!important;
 }
 /* Keep expanders readable. */
 .stApp [data-testid="stExpander"] {background:#fff!important;border:1px solid #d4e4dd;border-radius:12px;}
 .stApp [data-testid="stExpander"] summary, .stApp [data-testid="stExpander"] summary * {color:#172b2b!important;}
+/* Dataframe contents keep their existing colours; make the toolbar controls visible. */
+.stApp [data-testid="stDataFrame"] [data-testid="stElementToolbar"],
+.stApp [data-testid="stElementToolbar"] {
+  opacity:1!important;
+  visibility:visible!important;
+  background:#ffffff!important;
+  z-index:5!important;
+}
+.stApp [data-testid="stDataFrame"] [data-testid="stElementToolbar"] button,
+.stApp [data-testid="stElementToolbar"] button {
+  opacity:1!important;
+  visibility:visible!important;
+  color:#173b38!important;
+  background:#ffffff!important;
+  border:1px solid #cfe2da!important;
+}
+.stApp [data-testid="stDataFrame"] [data-testid="stElementToolbar"] svg,
+.stApp [data-testid="stElementToolbar"] svg {
+  opacity:1!important;
+  visibility:visible!important;
+  color:#173b38!important;
+  fill:#173b38!important;
+  stroke:#173b38!important;
+}
 </style>
 """, unsafe_allow_html=True)
 
