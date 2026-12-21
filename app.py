@@ -468,6 +468,13 @@ with st.sidebar:
     st.title("◈ MarginLeak AI")
     st.caption("Find the Leak. Protect Your Profit.")
     st.selectbox("Language / زبان", ["English", "اردو"], key="language")
+    st.text_input(
+    "Your Groq API Key",
+    type="password",
+    key="user_groq_api_key",
+    help="Enter your own Groq API key to use AI features."
+)
+    st.caption("Your key is used for this active session only.")
     labels = ["Overview", "Products", "Expenses", "AI Insights", "Business Documents Chat", "Simple Data Entry"]
     ur_labels = ["خلاصہ", "مصنوعات", "اخراجات", "AI تجزیہ", "کاروباری دستاویزات چیٹ", "سادہ ڈیٹا انٹری"]
     shown = labels if st.session_state.language == "English" else ur_labels
@@ -581,13 +588,11 @@ if page == "Business Documents Chat":
 
                 if context:
                     try:
-                        api_key = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
-                    except Exception:
-                        api_key = os.getenv("GROQ_API_KEY")
+                        api_key = st.session_state.get("user_groq_api_key", "").strip()
 
                     if not api_key:
                         st.warning(tr(
-                            "Add GROQ_API_KEY in Streamlit Secrets.",
+                            "Enter your own Groq API key in the sidebar to use AI features."
                             "Streamlit Secrets میں GROQ_API_KEY شامل کریں۔",
                         ))
                     else:
@@ -1018,11 +1023,9 @@ elif page == "Expenses":
 elif page == "AI Insights":
     st.subheader(tr("AI business analyst", "AI کاروباری تجزیہ کار"))
     try:
-        key = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
-    except Exception:
-        key = os.getenv("GROQ_API_KEY")
+       key = st.session_state.get("user_groq_api_key", "").strip()
     if not key:
-        st.warning(tr("Add GROQ_API_KEY in Streamlit app Secrets.", "Streamlit Secrets میں GROQ_API_KEY شامل کریں۔"))
+        st.warning(tr("Enter your own Groq API key in the sidebar to use AI Insights."))
     elif st.button(tr("Generate AI business review", "AI کاروباری جائزہ تیار کریں"), type="primary"):
         try:
             from groq import Groq
