@@ -1021,13 +1021,22 @@ elif page == "Expenses":
 
 elif page == "AI Insights":
     st.subheader(tr("AI business analyst", "AI کاروباری تجزیہ کار"))
-    try:
-       key = st.session_state.get("user_groq_api_key", "").strip()
+
+    key = st.session_state.get("user_groq_api_key", "").strip()
+
     if not key:
-        st.warning(tr("Enter your own Groq API key in the sidebar to use AI Insights."))
-    elif st.button(tr("Generate AI business review", "AI کاروباری جائزہ تیار کریں"), type="primary"):
+        st.warning(tr(
+            "Enter your own Groq API key in the sidebar to use AI Insights.",
+            "AI Insights استعمال کرنے کے لیے سائیڈبار میں اپنی Groq API key درج کریں۔"
+        ))
+
+    elif st.button(
+        tr("Generate AI business review", "AI کاروباری جائزہ تیار کریں"),
+        type="primary"
+    ):
         try:
             from groq import Groq
+
             facts = {
                 "sales": sales_total,
                 "product_costs": cost_total,
@@ -1040,8 +1049,17 @@ elif page == "AI Insights":
                 "expenses_by_category": expense_summary.to_dict("records") if not expense_summary.empty else [],
                 "unusually_large_expenses": outliers.to_dict("records") if not outliers.empty else [],
             }
-            lang = "clear, simple English" if st.session_state.language == "English" else "clear, simple Urdu"
-            with st.spinner(tr("Reviewing your figures...", "اعدادوشمار کا جائزہ لیا جا رہا ہے...")):
+
+            lang = (
+                "clear, simple English"
+                if st.session_state.language == "English"
+                else "clear, simple Urdu"
+            )
+
+            with st.spinner(tr(
+                "Reviewing your figures...",
+                "اعدادوشمار کا جائزہ لیا جا رہا ہے..."
+            )):
                 res = Groq(api_key=key).chat.completions.create(
                     model="openai/gpt-oss-20b",
                     messages=[
@@ -1060,9 +1078,14 @@ elif page == "AI Insights":
                     ],
                     temperature=0.2,
                 )
+
             st.markdown(res.choices[0].message.content)
+
         except Exception as e:
-            st.error(tr("AI request failed: ", "AI درخواست ناکام ہوئی: ") + str(e))
+            st.error(tr(
+                "AI request failed: ",
+                "AI درخواست ناکام ہوئی: "
+            ) + str(e))
 
 st.divider()
 st.caption("MarginLeak AI • Financial analysis and document Q&A • Verify source records before decisions.")
