@@ -587,19 +587,19 @@ if page == "Business Documents Chat":
                     ))
 
                 if context:
-            api_key = st.session_state.get("user_groq_api_key", "").strip()
+                    api_key = st.session_state.get("user_groq_api_key", "").strip()
 
-            if not api_key:
-                st.warning(tr(
-                    "Enter your own Groq API key in the sidebar to use AI features.",
-                    "AI فیچرز استعمال کرنے کے لیے سائیڈبار میں اپنی Groq API key درج کریں۔",
-                ))
-            else:
-                from groq import Groq
-                lang = (
-                    "simple English"
-                    if st.session_state.language == "English"
-                    else "simple Urdu"
+                    if not api_key:
+                        st.warning(tr(
+                            "Enter your own Groq API key in the sidebar to use AI features.",
+                            "AI فیچرز استعمال کرنے کے لیے سائیڈبار میں اپنی Groq API key درج کریں۔",
+                        ))
+                    else:
+                        from groq import Groq
+                        lang = (
+                            "simple English"
+                            if st.session_state.language == "English"
+                            else "simple Urdu"
                         )
                         response = Groq(api_key=api_key).chat.completions.create(
                             model="openai/gpt-oss-20b",
